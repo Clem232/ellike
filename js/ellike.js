@@ -7,7 +7,7 @@ const COUPS = [
   { pre: .06, act: .2, post: .2, o: 7.4, r: 188, m: 2, s: 1, tour: 1 },
 ];
 const COUP_ELAN = { pre: .01, act: .1, post: .14, o: 3.4, r: 190, m: 2, s: 1, vite: 760 }, COUP_RAPPEL = { pre: 0, act: .2, post: .12, o: 7.4, r: 190, m: 2, s: 1, tour: 1 };
-const FROID = [.13, .17, .34], JAUGE = 20, EMBRASE = 8;
+const FROID = [.13, .17, .34], JAUGE = 20, EMBRASE = 8, LENT = .12;
 /* regard au choix (menu) : formes peintes dans l'atlas, e : taille, un : une seule visière ; couleur null : suit la braise ; éclat 0 vif, 1 sobre, 2 traînée */
 const YEUX = {
   formes: [{ id: 'lame', n: 'he_oeil', e: 1 }, { id: 'croissant', n: 'he_oeil_croissant', e: 1 }, { id: 'lune', n: 'he_oeil_lune', e: .92 }, { id: 'fente', n: 'he_oeil_fente', e: 1.02 }, { id: 'anneau', n: 'he_oeil_anneau', e: 1 }, { id: 'eclat', n: 'he_oeil_eclat', e: 1.02 }, { id: 'visiere', n: 'he_oeil_visiere', e: 1, un: 1 }, { id: 'essaim', n: 'he_oeil_essaim', e: .9 }],
@@ -26,7 +26,7 @@ class Ellike {
     this.an = { x, y, b: 2.7, g: 1 }; this.m1 = [0, 0]; this.m2 = [20, 16]; this.traces = []; this.ombres = []; this.filYeux = []; this.remet();
   }
   neuf() { for (const c of this.cordes) c.neuf = true; this.an.x = this.x; this.an.y = this.y; for (const a of this.ant) { a.x = this.x; a.y = this.y - 60; a.vx = a.vy = 0; } this.traces.length = this.ombres.length = this.filYeux.length = 0; this.fx = this.face; this.pvx = this.vx; this.pvy = this.vy; this.vu = null; }
-  remet() { Object.assign(this, { inv: 0, elanT: 0, elanCd: 0, depuisElan: 9, esq: 0, esqOk: false, riposte: 0, fr: null, frN: -1, frFen: 0, fente: null, chg: 0, pret: false, perc: null, marques: null, lancee: null, zip: null, feu: 0, brandit: 0, mort: false, eclat: 0, vx: 0, vy: 0, guide: null, humeur: '', humeurT: 0 }); }
+  remet() { Object.assign(this, { inv: 0, elanT: 0, elanCd: 0, depuisElan: 9, esq: 0, esqOk: false, riposte: 0, fr: null, frN: -1, frFen: 0, fente: null, chg: 0, pret: false, perc: null, marques: null, lancee: null, zip: null, feu: 0, souffle: null, brandit: 0, mort: false, eclat: 0, vx: 0, vy: 0, guide: null, humeur: '', humeurT: 0 }); }
   get force() { return this.feu > 0 ? 1 : 0; }
   get taille() { return this.feu > 0 ? 1.3 : 1; }
   get chaud() { return this.braise ? this.feu > 0 ? [1, .86, .5] : [1, .55, .26] : FROID; }
@@ -58,16 +58,16 @@ class Ellike {
 
   /* ---------------------------------------------------------------- chaque image */
   maj(dt) {
-    const libre = !this.fige && !this.mort; let [ax, ay] = libre ? Touche.axe : [0, 0];
+    const libre = !this.fige && !this.mort && !this.souffle; let [ax, ay] = libre ? Touche.axe : [0, 0];
     if (this.guide) { const dx = this.guide[0] - this.x, dy = this.guide[1] - this.y, d = hypot(dx, dy); if (d < 12) this.guide = null; else { const k = min(1, d / 120) * (this.guide[2] || .75); ax = dx / d * k; ay = dy / d * k; } }
     this.inv -= dt; this.elanCd -= dt; this.frFen -= dt; this.esq -= dt; this.riposte -= dt; this.depuisElan += dt; this.brandit -= dt; this.eclat = max(0, this.eclat - dt * 5);
     if (this.humeurT > 0 && (this.humeurT -= dt) <= 0) this.humeur = '';
-    if (this.feu > 0) { this.feu -= dt; if (this.feu <= 0) { this.jauge = 0; Fx.bulles(this.x, this.y, 14, 26, 90); } UI.jauge(); }
+    if (this.souffle) this.inspire(dt); else if (this.feu > 0) { this.feu -= dt; if (this.feu <= 0) { this.feu = 0; this.retombe(); } UI.jauge(); }
     if (this.braise && this.mue < 1) this.mue = min(1, this.mue + dt * .6);
     if (libre) this.agit(dt); else { this.chg = 0; this.pret = false; }
     this.deplace(dt, ax, ay);
     if (abs(ax) > .2 && !this.fr && !this.perc && this.chg < .2) this.face = sign(ax);
-    if (this.elanT > 0 || this.perc || this.zip) { this.ombT = (this.ombT || 0) - dt; if (this.ombT < 0) { this.ombT = this.perc ? .02 : .035; this.ombres.push({ x: this.x, y: this.y, a: this.a, f: this.face, rot: this.rotT, ax: this.an.x, ay: this.an.y, b: this.an.b, t: 0 }); } }
+    if (this.elanT > 0 || this.perc || this.zip || (this.feu > 0 && hypot(this.vx, this.vy) > 260)) { this.ombT = (this.ombT || 0) - dt; if (this.ombT < 0) { this.ombT = this.perc ? .02 : this.elanT > 0 || this.zip ? .035 : .06; this.ombres.push({ x: this.x, y: this.y, a: this.a, f: this.face, rot: this.rotT, ax: this.an.x, ay: this.an.y, b: this.an.b, t: 0 }); } }
     for (const o of this.ombres) o.t += dt; this.ombres = this.ombres.filter(o => o.t < .28);
     this.observe(dt, libre); this.sillage(dt);
     if (this.marques && (this.marques.t -= dt) <= 0) this.eclatePercee();
@@ -116,7 +116,7 @@ class Ellike {
   /* ---------------------------------------------------------------- commandes */
   agit(dt) {
     if (this.elanCd <= 0 && !this.perc && !this.zip && Touche.presse('elan')) this.elance();
-    if (this.jauge >= JAUGE && this.feu <= 0 && this.braise && Touche.presse('embrase')) this.embrase();
+    if (this.braise && (this.feu > 0 ? this.feu < EMBRASE - .7 : this.jauge >= JAUGE) && Touche.presse('embrase')) return this.embrase(this.feu > 0 ? 1 : 0);
     const L = this.lancee; if (L) { if (!this.zip && L.t > .1 && Touche.presse('frappe')) { L.va = false; L.but = null; L.n = max(L.n, .4); L.frappe = 1; } // l'anneau revient vite, et le coup part dès qu'il est en main
       if (!this.zip && L.t > .1 && Touche.presse('lance')) { this.zip = { t: 0 }; this.fr = null; this.elanT = 0; this.ombT = 0; Fx.bulles(this.x, this.y, 10, 18, 120); Fx.onde(this.x, this.y, BRAISE, .8, .3); Jeu.compte('rappel'); } this.chg = 0; this.pret = false; return; }
     const f = this.fr; if (this.braise && this.peutLancer && !this.perc && !(f && f.t < f.pre + f.act) && Touche.presse('lance')) return this.lance();
@@ -174,13 +174,34 @@ class Ellike {
     if (n) { this.riposte = 0; this.recolte(n); Jeu.arret(.11); Jeu.secoue(12 + n * 2); Jeu.zoome(.06); }
   }
 
-  /* ---------------------------------------------------------------- embrasement : une goutte rendue, lame géante, chaque coup lance une vague */
-  embrase() {
-    this.feu = EMBRASE; this.brandit = .5; this.inv = max(this.inv, .9); this.vx = this.vy = 0; this.fr = this.fente = null; if (this.pv < this.pvMax) { this.pv++; UI.vie(); } this.ressent('rage', 1);
-    Jeu.arret(.12); Jeu.secoue(18); Jeu.zoome(.1); G.flash = [1, .7, .4]; G.flashA = .3; G.onde(this.x, this.y, 34, 1100, .9); for (const s of [2.4, 3.6]) Fx.onde(this.x, this.y, BRAISE, s, .6);
-    Fx.met({ n: 'fx_choc_1', x: this.x, y: this.y, vie: .2, s0: .4, s1: 1.8, rot: hasard(6), c: [1, .7, .35], a: .7, add: 1, l: 'l' }); for (let i = 0; i < 9; i++) { const b = hasard(TAU), d = hasard(40, 190); Fx.met({ n: 'fx_tache_' + i % 4, x: this.x + cos(b) * d, y: this.y + sin(b) * d, t: -i * .02, vx: cos(b) * 120, vy: sin(b) * 120, fr: 2, vie: hasard(.8, 1.6), s0: .2, s1: hasard(.7, 1.3), rot: hasard(6), c: parmi([[1, .55, .25], [1, .78, .4], [.9, .25, .2]]), a: .6, sec: 1, l: 'a', ap: .05 }); } Fx.etincelles(this.x, this.y, 40, 0, TAU, 900);
-    Jeu.frappeRond(this.x, this.y, 250, { m: 2, vus: new Set(), centre: this }); for (const g of Jeu.gouttes) if (!g.feu && hypot(g.x - this.x, g.y - this.y) < 420) Jeu.renvoie(g, atan2(g.y - this.y, g.x - this.x)); Jeu.compte('embrase'); UI.jauge();
+  /* ---------------------------------------------------------------- embrasement
+     1. elle prend son souffle : le temps se fige, les braises rentrent dans l'anneau
+     2. détonation : une goutte rendue, une couronne de vagues, la feuille prend feu dans la marge (G.feu)
+     3. huit secondes de lame géante, chaque coup lance une vague
+     4. un second appui lâche d'un coup tout le feu qui reste ; sinon il retombe en une petite gerbe */
+  embrase(fin = 0) {
+    this.souffle = { t: 0, d: fin ? .2 : .44, fin }; this.inv = max(this.inv, 1.2); this.fr = this.fente = this.perc = this.zip = this.lancee = null; this.elanT = this.chg = 0; this.pret = false; this.ressent('rage', 1.4); this.vx *= .2; this.vy *= .2;
+    Jeu.lent = { k: LENT, t: this.souffle.d + .1, h: 1 / LENT }; Jeu.compte(fin ? 'final' : 'embrase'); Fx.bulles(this.x, this.y, 8, 24, 60);
   }
+  inspire(dt) {
+    const S = this.souffle, s = min(1, (S.t += dt) / S.d), q = exp(-9 * dt); this.vx *= q; this.vy *= q; Jeu.penombre = doux(0, .6, s); if (Jeu.reglages.secousses) Jeu.zp = .1 * s * s; this.eclat = s * .3;
+    for (let i = 0; i < 3; i++) { const b = hasard(TAU), d = hasard(150, 380), v = hasard(.14, .3) * LENT, w = hasard(-.5, .5); Fx.met({ n: i ? 'fx_point' : 'fx_ecaille', x: this.x + cos(b) * d, y: this.y + sin(b) * d, vx: -cos(b + w) * d / v, vy: -sin(b + w) * d / v, fr: 0, vie: v, s0: hasard(.14, .4), s1: .1, lin: 1, rot: b, c: parmi([BRAISE, [1, .8, .42], [1, .42, .2]]), add: 1, l: 'l', ap: v * .3, plein: 1, etire: i ? .0009 * LENT : 0 }); }
+    if (s >= 1) this.eclate(S.fin);
+  }
+  eclate(fin) {
+    const x = this.x, y = this.y, vus = new Set(), reste = this.feu / EMBRASE; this.souffle = null; this.brandit = .7; this.inv = max(this.inv, .9); this.eclat = 1; Jeu.lent = null; if (fin) this.feu = .001; else { this.feu = EMBRASE; if (this.pv < this.pvMax) { this.pv++; UI.vie(); } }
+    Jeu.arret(fin ? .17 : .13); Jeu.secoue(fin ? 30 : 25); if (Jeu.reglages.secousses) Jeu.zp = fin ? -.13 : -.09; G.flash = fin ? [1, .9, .66] : [1, .72, .4]; G.flashA = fin ? .5 : .36; G.feu = 1.25; G.onde(x, y, 54, 1500, 1); this.gerbe(fin ? 1.3 : 1);
+    Jeu.frappeRond(x, y, fin ? 380 : 290, { m: fin ? 2 + Math.ceil(4 * reste) : 2, vus, centre: this }); for (const g of Jeu.gouttes) if (!g.feu && hypot(g.x - x, g.y - y) < 460) Jeu.renvoie(g, atan2(g.y - y, g.x - x));
+    for (let i = 0, n = fin ? 14 : 10, o = hasard(TAU); i < n; i++) { const a = o + i / n * TAU; Jeu.vagues.push({ x: x + cos(a) * 90, y: y + sin(a) * 90, a, t: 0, vx: cos(a) * 1050, vy: sin(a) * 1050, m: 1, vus, s: i % 2 ? 1 : -1 }); } UI.jauge();
+  }
+  /* la gerbe : lumière, traits de pinceau qui partent du centre, flaques de pigment qui sèchent derrière elle */
+  gerbe(k) {
+    const x = this.x, y = this.y, C = [[1, .55, .25], [1, .78, .4], [.92, .28, .2], [.98, .42, .3]]; Fx.met({ n: 'fx_choc_1', x, y, vie: .24, s0: .5 * k, s1: 2.5 * k, rot: hasard(6), c: [1, .8, .48], a: .9, add: 1, l: 'l', ap: .001 }); Fx.met({ n: 'fx_choc_0', x, y, vie: .34, s0: .3 * k, s1: 1.7 * k, rot: hasard(6), c: [1, .97, .84], add: 1, l: 'l', ap: .001 }); [[3.4, .5, 0], [5.4, .75, -.05], [2.2, .9, -.12]].forEach(([s, v, t]) => Fx.met({ n: 'fx_onde', x, y, t, vie: v, s0: .1, s1: s * k, rot: hasard(6), c: BRAISE, a: .85, add: 1, l: 'l' }));
+    for (let i = 0, n = 11 * k | 0; i < n; i++) { const b = (i + hasard(.8)) / n * TAU, d = hasard(90, 170) * k, l = hasard(.45, .95) * k; Fx.met({ n: 'fx_trait_' + i % 2, x: x + cos(b) * d, y: y + sin(b) * d, vx: cos(b) * 620 * k, vy: sin(b) * 620 * k, fr: 5, vie: hasard(.4, .8), sx: l, s0: hasard(.7, 1.3), s1: .5, rot: b, c: C[i % 4], a: .95, sec: 1, ap: .01 }); if (i % 2) Fx.met({ n: 'fx_fente', x: x + cos(b) * d * 1.4, y: y + sin(b) * d * 1.4, vx: cos(b) * 500, vy: sin(b) * 500, fr: 3, vie: .26, sx: hasard(.45, .75) * k, s0: .62, s1: .05, rot: b, c: [1, .86, .56], add: 1, l: 'l', ap: .001 }); }
+    for (let i = 0; i < 13 * k; i++) { const b = hasard(TAU), d = hasard(30, 230) * k; Fx.met({ n: 'fx_tache_' + i % 4, x: x + cos(b) * d, y: y + sin(b) * d, t: -i * .012, vx: cos(b) * 150, vy: sin(b) * 150, fr: 2, vie: hasard(1.3, 2.6), s0: .2, s1: hasard(.7, 1.5) * k, rot: hasard(6), vr: hasard(-.15, .15), c: C[i % 4], a: .62, sec: 1, l: 'a', ap: .04 }); } for (let i = 0; i < 22 * k; i++) { const b = hasard(TAU), v = hasard(260, 980) * k; Fx.met({ n: 'fx_eclat_' + i % 4, x, y, vx: cos(b) * v, vy: sin(b) * v, g: 50, fr: 3.2, vie: hasard(.6, 1.3), s0: hasard(.05, .12), s1: hasard(.12, .3), rot: b, vr: hasard(-2, 2), c: C[i % 4], a: .92, sec: 1 }); } Fx.etincelles(x, y, 46 * k | 0, 0, TAU, 1050 * k); Fx.bulles(x, y, 16, 60, 190);
+  }
+  /* le feu s'est éteint tout seul */
+  retombe() { this.jauge = 0; if (Jeu.aidant && Jeu.aidant.id === 'final') { Jeu.aidant = null; UI.aide(null); } if (this.brandit > 0) return; this.gerbe(.42); Jeu.secoue(7); G.onde(this.x, this.y, 18, 800, .6); Jeu.frappeRond(this.x, this.y, 190, { m: 1, vus: new Set(), centre: this }); }
 
   /* ---------------------------------------------------------------- anneau lancé : ricoche de créature en créature, puis revient ; un second appui emmène Ellike jusqu'à lui */
   lance() {
@@ -223,14 +244,14 @@ class Ellike {
   /* ---------------------------------------------------------------- posture : corps souple, cape, crinière, antennes, lame
      Le corps et l'étirement sont des ressorts (ils dépassent un peu, puis se posent) ; chaque ondulation garde sa propre phase, pour ne jamais sauter quand la vitesse change. */
   anime(dt) {
-    const k = this.k, f = this.face, sp = hypot(this.vx, this.vy), q = this.q = min(1.5, sp / 420), n1 = min(1, q), dor = this.dort > .5, F = this.fr, arme = this.chg > .08, vis = F ? F.a : this.perc ? this.perc.a : arme ? this.vise() : null, vif = !!(vis !== null || this.zip || this.elanT > 0), mal = this.humeur === 'mal', ar = this.feu > 0, g = this.geste, T = g ? g.t / GESTES[g.n] : 0, las = this.pv === 1 && this.pvMax > 1 && !dor; this.t += dt;
+    const k = this.k, f = this.face, sp = hypot(this.vx, this.vy), q = this.q = min(1.5, sp / 420), n1 = min(1, q), dor = this.dort > .5, F = this.fr, arme = this.chg > .08, vis = F ? F.a : this.perc ? this.perc.a : arme ? this.vise() : null, so = this.souffle, vif = !!(vis !== null || this.zip || this.elanT > 0 || so || this.brandit > .4), mal = this.humeur === 'mal', ar = this.feu > 0, g = this.geste, T = g ? g.t / GESTES[g.n] : 0, las = this.pv === 1 && this.pvMax > 1 && !dor; this.t += dt;
     const iv = 1 / max(dt, .002); this.gx = vers(this.gx, clamp((this.vx - this.pvx) * iv, -3600, 3600), 12, dt); this.gy = vers(this.gy, clamp((this.vy - this.pvy) * iv, -3600, 3600), 12, dt); this.pvx = this.vx; this.pvy = this.vy; // élan ressenti : on se penche pour partir, on se cambre pour freiner
     const p = (vif ? 34 : 11) * dt; this.fx += clamp(f - this.fx, -p, p); this.sx = abs(this.fx) < .3 ? this.fx < 0 ? -.3 : .3 : this.fx; const fx = this.fx; // se retourner, c'est pivoter
     this.nage += dt * (dor ? .9 : 1.9 + q * 8.2); this.souf += dt * (1.5 + q * 1.4 + (las ? 2 : 0)); this.vp += dt * (.8 + q * .5); this.mp += dt * (ar ? 2.6 : 1.7); const H = this.houle = sin(this.t * .9 + this.x * .004), V = this.vent || [0, 0], wx = clamp(V[0] / 700, -1.3, 1.3) + H * .24 * (1 - n1 * .6), wy = clamp(V[1] / 700, -1.3, 1.3);
     const etire = g && g.n === 'etire' ? sin(T * PI) : 0, lx = this.vx + this.gx * .05, ly = this.vy + this.gy * .04;
-    const but = dor ? -PI / 2 + 1.3 * f : mal && sp > 90 ? atan2(-this.vy / sp * .8 - .5, -this.vx / sp * .9) : vis !== null ? atan2(sin(vis) * .6 - .7, cos(vis) * (this.perc ? 2 : arme ? .7 : .95)) : atan2(ly / 420 * 1.2 - .8, lx / 420 * 1.3 + fx * .16) + sin(this.nage) * .075 * n1 * fx + H * .05 * (1 - n1) - etire * .34 * f;
+    const but = dor ? -PI / 2 + 1.3 * f : so ? -PI / 2 + .75 * f : this.brandit > .15 ? -PI / 2 - .3 * f : mal && sp > 90 ? atan2(-this.vy / sp * .8 - .5, -this.vx / sp * .9) : vis !== null ? atan2(sin(vis) * .6 - .7, cos(vis) * (this.perc ? 2 : arme ? .7 : .95)) : atan2(ly / 420 * 1.2 - .8, lx / 420 * 1.3 + fx * .16) + sin(this.nage) * .075 * n1 * fx + H * .05 * (1 - n1) - etire * .34 * f;
     const K = vif ? 620 : 130, C = vif ? 44 : 15; this.av = (this.av + ecartAngle(this.a, but) * K * dt) / (1 + C * dt); this.a += this.av * dt;
-    const ce = this.perc ? 1.3 : this.zip ? 1.22 : this.elanT > 0 ? 1.2 : mal ? .88 : this.brandit > 0 ? 1.08 : 1 + etire * .1 + .022 * sin(this.nage) * n1; this.etv = (this.etv + (ce - this.et) * 420 * dt) / (1 + 19 * dt); this.et = clamp(this.et + this.etv * dt, .78, 1.4);
+    const ce = so ? .8 : this.perc ? 1.3 : this.zip ? 1.22 : this.elanT > 0 ? 1.2 : mal ? .88 : this.brandit > 0 ? 1.08 + .2 * doux(.35, .7, this.brandit) : 1 + etire * .1 + .022 * sin(this.nage) * n1; this.etv = (this.etv + (ce - this.et) * 420 * dt) / (1 + 19 * dt); this.et = clamp(this.et + this.etv * dt, .78, 1.4);
     const hx = cos(this.a), hy = sin(this.a), bx = -hx, by = -hy, re = (sin(this.souf) * 1.5 + (dor ? 0 : sin(this.t * .7 + this.ph) * 1.6 * (1 - n1))) * k, su = sin(this.nage + .6) * 2.6 * n1 * k, ox = this.x + hx * su + cos(this.t * .53) * 1.4 * (1 - n1) * k, oy = this.y + hy * su + re; this.ox = ox; this.oy = oy; this.tx = ox + hx * 21 * k * this.et; this.ty = oy + hy * 21 * k * this.et;
     const rt = ecartAngle(-PI / 2, this.a) * .5 + (vis !== null ? sin(vis) * .3 * f : this.regard[1] * .17 * f - sin(this.nage) * .06 * n1 * f) + (dor ? .35 * f : las ? .12 * f : 0) - etire * .3 * f; this.rotT = vers(this.rotT, clamp(rt, -1, 1), vif ? 30 : 15, dt); for (const c of this.cordes) c.l = c.l0 * k * (this.meches.includes(c) ? 1 : this.et);
     this.corps.maj(ox + hx * 14 * k, oy + hy * 14 * k, bx, by, 16, dt, .34 + q * .95, this.nage / 4.2, this.ph);
@@ -265,6 +286,7 @@ class Ellike {
     const A = this.an, L = this.lancee; let mx, my, b, v = 13, g = 1;
     if (L) { const d = hypot(L.x - this.x, L.y - this.y) + 1; mx = this.x + (L.x - this.x) / d * 34 * k; my = this.y + (L.y - this.y) / d * 34 * k; b = A.b; v = 20; }
     else if (dor) { mx = this.x - f * 30 * k; my = this.y + 20 * k; b = -PI / 2 + .5 * f; }
+    else if (this.souffle) { const s = min(1, this.souffle.t / this.souffle.d); mx = this.x + f * 6 * k; my = this.y + (6 - 10 * s) * k; b = A.b + (6 + 46 * s) * dt * f; v = 400; g = 1 + .4 * s; } // l'anneau tourne de plus en plus vite devant elle
     else if (this.brandit > 0) { mx = this.x + f * 8 * k; my = this.y - 58 * k; b = -PI / 2; v = 16; g = 1.15; }
     else if (this.geste) { const G0 = this.geste, t = G0.t / GESTES[G0.n]; v = 14; if (G0.n === 'toupie') { b = (f > 0 ? 2.72 : PI - 2.72) + rond2(clamp(t * 1.08)) * TAU * 2 * f; mx = this.x + f * 40 * k; my = this.y + (14 - sin(t * PI) * 12) * k; v = 26; if (t > .15 && t < .85 && Math.random() < dt * 40) { const R = 54 * k, e = hasard(-1.2, 1.2); Fx.met({ x: A.x + cos(A.b + e) * R, y: A.y + sin(A.b + e) * R, vie: .3, s0: .2, s1: .03, c: this.braise ? BRAISE : [.85, .95, 1], add: 1, l: this.braise ? 'l' : 's' }); } } else if (G0.n === 'affute') { mx = this.x + f * 15 * k; my = this.y + 33 * k; b = -PI / 2 + .12 * f; } else { mx = this.x - f * 4 * k; my = this.y - 50 * k; b = -PI / 2 - .1 * f; } }
     else if (F) { const av = F.t < F.pre, ar = F.t > F.pre + F.act ? (F.t - F.pre - F.act) / F.post : 0, R = lerp(64, 30, ar) * k; b = F.b; mx = this.x + cos(b) * R; my = this.y + sin(b) * R; v = av ? 70 : ar > 0 ? 20 : 400; g = ar > .5 ? 1.1 : F.m > 1 ? 1.5 : 1.36; }
@@ -272,7 +294,7 @@ class Ellike {
     else if (C !== null) { const tr = this.pret ? 2.6 : 1; b = C + PI - .7 * f; mx = this.x - cos(C) * 34 * k + hasard(-tr, tr); my = this.y - sin(C) * 30 * k + hasard(-tr, tr); v = 22; g = 1.1 + .1 * min(1, this.chg * 2); }
     else { const tb = f > 0 ? 2.72 : PI - 2.72; b = tb + clamp(ecartAngle(tb, atan2(-this.vy, -this.vx)), -.8, .8) * doux(.15, 1, q) + sin(this.souf) * .05 + sin(this.nage) * .07 * min(1, q) * f; mx = this.x + (-this.fx * 13 - this.vx * .012) * k; my = this.y + (1 - this.vy * .012) * k + re; }
     const e = v > 300 ? 1 : 1 - exp(-v * dt); A.x += (mx - A.x) * e; A.y += (my - A.y) * e; A.b += ecartAngle(A.b, b) * e; A.g = vers(A.g, g * this.taille, F ? 60 : 18, dt); if (hypot(A.x - this.x, A.y - this.y) > 120 * k) { A.x = mx; A.y = my; }
-    this.devant = !!(F || this.perc || C !== null || this.brandit > 0 || (this.geste && this.geste.n !== 'etire'));
+    this.devant = !!(F || this.souffle || this.perc || C !== null || this.brandit > 0 || (this.geste && this.geste.n !== 'etire'));
   }
 
   /* ---------------------------------------------------------------- dessin */
@@ -289,7 +311,7 @@ class Ellike {
     for (let i = 0; i < 4; i++) { const u = 2.1 + i * .66, j = floor(u), t = u - j, px = lerp(C[j * 2], C[j * 2 + 2], t), py = lerp(C[j * 2 + 1], C[j * 2 + 3], t), b = atan2(C[j * 2 + 3] - C[j * 2 + 1], C[j * 2 + 2] - C[j * 2]), o = b - f * (.85 + (.16 + .5 * min(1, this.q)) * sin(w * 1.5 - i * 1.15)), r = (9.5 - i * 1.3) * k; G.spr('he_queue_' + n, px + sin(b) * f * r * .7, py - cos(b) * f * r * .7, (.1 - i * .006) * k, (.115 - i * .008) * k, o - PI / 2, .5, .03); } // petites rames du ventre, l'une après l'autre
     const avant = () => this.bras(sx + fx * 5 * k, sy + (1 - so * .8) * k, this.x + this.m2[0], this.y + this.m2[1], f, n, k), leve = this.geste && this.geste.n === 'etire'; if (leve) avant();
     G.bande('he_corps_' + n, C, t => 40 * k * le * (1 + .055 * so * doux(.55, .1, t)), f < 0); G.bande('he_voile_' + n, this.voiles[2].P, bat(25, 3), f < 0);
-    this.meches.forEach((q, i) => G.bande('he_flamme_' + n, q.P, (this.feu > 0 ? 40 : 31) * k * (1 + .07 * sin(this.mp * 3 + i * 2)))); const b = this.P(0, 0); G.spr('he_tete_' + n, b[0], b[1], .275 * k * X, .275 * k, this.rotT, .37, .68);
+    this.meches.forEach((q, i) => G.bande('he_flamme_' + n, q.P, (this.feu > 0 ? 46 : 31) * k * (1 + .07 * sin(this.mp * 3 + i * 2)))); const b = this.P(0, 0); G.spr('he_tete_' + n, b[0], b[1], .275 * k * X, .275 * k, this.rotT, .37, .68);
     if (this.devant && !L) this.lame(n, A.x, A.y, A.b, A.g); if (!leve) avant(); G.spr('he_epaule_' + n, sx + fx * 3 * k, sy + (1 - so * 1.3) * k, .235 * k * X, .235 * k, this.rotT * .8 - so * .03 * f, .5, .55);
   }
   yeux(c, al, g = 1) {
@@ -299,7 +321,7 @@ class Ellike {
   }
   dessineTout() {
     if (!this.P) return; G.teinte(.05, .1, .2, .26); G.spr('fx_halo', this.x, this.y, 2.5 * this.k); G.reset();
-    const al = this.inv > 0 && !this.mort && this.inv < 1.25 && this.esq < -.2 && !this.perc && !this.zip && this.feu < EMBRASE - 1 && sin(this.inv * 34) > .35 ? .45 : 1, m = this.braise ? this.mue : 0; G.etat({ eclat: max(this.eclat, this.reflet), brume: .045 });
+    const al = this.inv > 0 && !this.mort && this.inv < 1.25 && this.esq < -.2 && !this.perc && !this.zip && this.feu < EMBRASE - 1 && !this.souffle && !(this.brandit > 0) && sin(this.inv * 34) > .35 ? .45 : 1, m = this.braise ? this.mue : 0; G.etat({ eclat: max(this.eclat, this.reflet), brume: .045 });
     if (m < 1) this.peint('cendre', al); if (m > 0) { G.etat({ wash: 1 - m }); this.peint('feu', al); G.etat({ wash: 0 }); } G.alpha(1); if (this.lancee) this.lame('feu', this.lancee.x, this.lancee.y, this.tourne, 1.1 * this.taille);
     G.etat({ eclat: 0, brume: 0 }); const y = YEUX.get().c; this.yeux(y ? mix3(y, [1, 1, 1], .35) : m > .5 ? [1, .95, .7] : [.88, .97, 1], 1); G.reset(); this.trainees(false);
   }
@@ -311,7 +333,7 @@ class Ellike {
       G.reset();
     }
   }
-  lumiere() { if (!this.braise) { G.halo(this.x, this.y, 240, [.5, .58, .72], .4); return; } const p = this.lancee || this, g = this.feu > 0 ? 1.4 : 1; G.halo(p.x, p.y, 480 * g, [1, .74, .5], .72); G.halo(this.x, this.y, 220 * g, [1, .86, .7], .7); }
+  lumiere() { if (!this.braise) { G.halo(this.x, this.y, 240, [.5, .58, .72], .4); return; } const p = this.lancee || this, S = this.souffle, g = (this.feu > 0 ? 1.4 + .06 * sin(this.t * 9) : 1) * (S ? 1 - .45 * min(1, S.t / S.d) : 1); G.halo(p.x, p.y, 480 * g, [1, .74, .5], .72); G.halo(this.x, this.y, 220 * g, [1, .86, .7], .7); }
   lueursTout() {
     if (!this.P) return; const k = this.k, L = this.lancee, m = this.braise ? this.mue : 0, n = this.braise ? 'feu' : 'cendre', o1 = this.braise ? [1, .42, .2] : [.4, .65, .9];
     for (const o of this.ombres) { G.teinte(o1[0], o1[1], o1[2], (1 - o.t / .28) * .5); G.etat({ add: 1 }); G.spr('he_corps_' + n, o.x, o.y, .3 * k, .3 * k, o.a + PI / 2, .5, .2); G.spr('he_tete_' + n, o.x + cos(o.a) * 21 * k, o.y + sin(o.a) * 21 * k, .275 * k * o.f, .275 * k, o.rot, .37, .68); this.lame(n, o.ax, o.ay, o.b); } G.reset(); this.trainees(true);
@@ -319,9 +341,11 @@ class Ellike {
       const Y = YEUX.get(), p = this.P(20, 0), so = Y.e === 1, c = Y.c || (m > .5 ? [1, .6, .25] : [.4, .7, 1]), l = this.lid ?? 1, N = this.filYeux; if (!so) G.halo(p[0], p[1], 26 * k, c, (m > .5 ? .5 : Y.c ? .42 : .3) * (.3 + .7 * l)); this.yeux(Y.c || (m > .5 ? [1, .8, .45] : [.6, .85, 1]), so ? .3 : .8); G.reset();
       if (Y.e === 2 && N.length > 6) { const s = UI.page === 'yeux' ? 1 : doux(90, 420, hypot(this.vx, this.vy)); if (s > .02) for (const [h, w] of [[40, 1], [22, .7]]) for (let i = 0; i < N.length - 2; i += 2) { const L = N.length - 2, m = j => { const u = 1 - j / L; return N[j + 1] - k * (h * sqrt(u) + 5 * u * sin(this.t * 7 - u * 9 + h)); }, t = i / L, y0 = m(i), y1 = m(i + 2), dx = N[i + 2] - N[i], dy = y1 - y0, d = hypot(dx, dy); if (d < 1) continue; G.teinte(c[0], c[1], c[2], (.25 + .75 * t) * min(1, t * 2.2) * (1 - .65 * t ** 5) * s); G.etat({ add: 1 }); G.spr('fx_halo', (N[i] + N[i + 2]) / 2, (y0 + y1) / 2, (d * 3.2 + 14) / 128, (9 + 17 * t) * w * k / 128, atan2(dy, dx)); } G.reset(); }
     } if (m < .05) return;
-    const v = 1 + .08 * sin(this.t * 7) + .05 * sin(this.t * 13.3), g = this.feu > 0 ? 1.5 : 1, a = L || this.an, ch = this.pret ? 1 : clamp(this.chg * 2.6); G.teinte(1, .42, .16, .26 * m); G.etat({ add: 1 }); for (const q of this.meches) G.bande('he_flamme_feu', q.P, (this.feu > 0 ? 42 : 31) * k); G.reset();
+    const v = 1 + .08 * sin(this.t * 7) + .05 * sin(this.t * 13.3), g = this.feu > 0 ? 1.5 : 1, a = L || this.an, ch = this.pret ? 1 : clamp(this.chg * 2.6); G.teinte(1, .42, .16, .26 * m); G.etat({ add: 1 }); for (const q of this.meches) G.bande('he_flamme_feu', q.P, (this.feu > 0 ? 50 : 31) * k); G.reset();
     G.halo(a.x, a.y, 210 * k * v * g, BRAISE, .13 * m); G.halo(a.x, a.y, (46 + 40 * ch) * k * v * g, BRAISE, (.34 + .4 * ch) * m); G.teinte(1, .55, .22, (.2 + .5 * ch + (this.feu > 0 ? .22 : 0)) * m); G.etat({ add: 1 });
     if (L) { this.lame('feu', L.x, L.y, this.tourne, 1.12 * this.taille); if (L.tr.length > 4) { G.teinte(1, .55, .24, .75); G.etat({ add: 1 }); G.bande('fx_trait_0', L.tr, t => 14 + 84 * t); } } else this.lame('feu', a.x, a.y, a.b, a.g);
     G.reset(); if (this.riposte > 0) G.halo(this.x, this.y, 120 * k, [.4, .75, 1], .3 + .15 * sin(this.t * 20));
+    const S = this.souffle; if (S) { const s = min(1, S.t / S.d); for (let i = 0; i < 3; i++) { const u = (s * 1.5 + i / 3) % 1; G.teinte(1, .5 + .3 * u, .22 + .2 * u, s * u * .9); G.etat({ add: 1 }); G.spr('fx_onde', this.x, this.y, lerp(2.9, .25, u * u), lerp(2.9, .25, u * u), this.t * 2 + i * 2); } G.reset(); G.halo(this.x, this.y, (60 + 130 * s) * k, BRAISE, .5 * s); G.halo(this.x, this.y, (14 + 46 * s * s) * k, [1, .95, .8], s); }
+    else if (this.feu > 0) { const f = min(1, this.feu / .8), o = doux(EMBRASE, EMBRASE - .6, this.feu); G.halo(this.x, this.y, (330 + 22 * sin(this.t * 5.3)) * k, [1, .34, .12], .17 * f); G.teinte(1, .5, .2, .34 * f); G.etat({ add: 1 }); G.bande('he_corps_feu', this.corps.P, 44 * k, this.sx < 0); for (const w of this.voiles) G.bande('he_flamme_feu', w.P, (34 + 6 * sin(this.t * 8 + w.n)) * k * (.5 + .5 * o)); G.reset(); }
   }
 }

@@ -1,6 +1,7 @@
 'use strict';
 /* Monde : champ de distance du terrain, collisions, flore, parallaxe. Les animaux du décor sont dans faune.js. */
 const CEL = 12;
+const FLORE_SOUPLE = /^(algue|varech|goemon|laminaire)_/;
 const Monde = {
   z: null, id: '', plantes: [], fonds: [], avant: [], courants: [], cache: {},
   seg(px, py, T) { let d = 1e9; for (let i = 0; i < T.length - 1; i++) { const [ax, ay, ar] = T[i], [bx, by, br] = T[i + 1], vx = bx - ax, vy = by - ay, t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)); d = min(d, hypot(px - ax - vx * t, py - ay - vy * t) - lerp(ar, br, t)); } return d; },
@@ -56,7 +57,7 @@ const Monde = {
       if (R() > dens) { if (type === 'sol' && R() < .05) { const s = F.petit[R() * F.petit.length | 0], S = G.S[s]; if (S) pl.push({ n: s, x, y: sy + 6, h: 26 + R() * 24, rot: R() * 6, seg: 0, c: 1 }); } continue; }
       if (reste-- <= 0 || !groupe || groupe.type !== type) { groupe = { type, e: tire(F[type]) }; reste = 1 + R() * 4 | 0; } const e = R() < .68 ? groupe.e : tire(F[type]); if (!G.S[e[0]]) continue;
       let h = lerp(e[1], e[2], R() ** 1.4) * (pass ? .8 : 1); const rot = atan2(n[0], -n[1]) * (type === 'sol' ? .55 : 1) + (R() - .5) * .24, li = this.dist(x + n[0] * h, sy + n[1] * h); if (li > -10) h *= .55;
-      const s = G.S[e[0]], souple = /algue|corail_(00|09|11|17)|varech|recif_01|goemon|anemone|corail_0[45]/.test(e[0]);
+      const s = G.S[e[0]], souple = /algue|laminaire|corail_(00|09|11|17)|varech|recif_01|goemon|anemone|corail_0[45]/.test(e[0]);
       pl.push({ n: e[0], x: x - n[0] * 7, y: sy - n[1] * 9, h, rot, seg: souple ? 7 : 3, amp: souple ? .3 : .045, ph: R() * 6.28, f: R() < .5 ? -1 : 1, c: pass, b: 0, bv: 0, lum: e[4] || 0, souple, w: h * s.w / s.h, t: .84 + R() * .16 });
     }
     pl.sort((a, b) => a.x - b.x);
@@ -74,12 +75,12 @@ const Monde = {
       p.bv += (f * 6 - p.b * 24 - p.bv * 4.4) * dt; p.b = clamp(p.b + p.bv * dt, -1.3, 1.3); }
     Faune.maj(dt, t);
   },
-  dessineFonds(t) {
-    const z = this.z, P = z.P, br = Jeu.teinteBrume(); for (const f of this.fonds) { G.debut(f.p, br); G.etat({ brume: f.brume }); const v = G.vue(), pe = z.penche || 0; for (const s of f.L) { if (s.x < G.bx - v[0] - 600 || s.x > G.bx + v[0] + 600) continue; G.plante(s.n, s.x, s.y, s.h, pe * .4, pe + sin(t * .5 + s.ph) * .13, 8, s.f); } if (f.sup) f.sup(t); G.fin(); }
+  dessineFonds(t, devant = 0) { // devant : plans qui passent devant les grandes silhouettes
+    const z = this.z, P = z.P, br = Jeu.teinteBrume(); for (const f of this.fonds) { if ((f.devant || 0) !== devant) continue; G.debut(f.p, br, 0, 0, f.voile || 0); G.etat({ brume: f.brume }); const v = G.vue(), pe = z.penche || 0; for (const s of f.L) { if (s.x < G.bx - v[0] - 600 || s.x > G.bx + v[0] + 600) continue; const souple = FLORE_SOUPLE.test(s.n), phase = t * (souple ? .8 : .42) + s.ph + s.x * .001; G.plante(s.n, s.x, s.y, s.h, pe * .4, pe + sin(phase) * (souple ? .11 : .035), 8, s.f, souple ? .065 : .012, phase + t); } if (f.sup) f.sup(t); G.fin(); }
   },
   dessinePlantes(c, t) {
     const v = G.vue(), x0 = G.cam.x - v[0] - 320, x1 = G.cam.x + v[0] + 320, y0 = G.cam.y - v[1] - 60, y1 = G.cam.y + v[1] + 430, pe = (this.z.penche || 0), gr = Jeu.encreMonde * .55;
-    for (const p of this.plantes) { if (p.x < x0) continue; if (p.x > x1) break; if (p.c !== c || p.y < y0 || p.y > y1) continue; const k = p.t || 1; G.col[0] = G.col[1] = G.col[2] = c ? k : k * .78; G.gris = gr; G.brume = c ? 0 : .16; G._k(); if (!p.seg) { const s = G.S[p.n]; G.spr(p.n, p.x, p.y, p.h / s.h, p.h / s.h, p.rot); continue; } G.plante(p.n, p.x, p.y, p.h, p.rot + (p.souple ? pe * .3 : 0), p.b + sin(t * (p.souple ? .9 : .6) + p.ph + p.x * .004) * p.amp + (p.souple ? pe * .7 * cos(p.rot) : 0), p.seg, p.f); }
+    for (const p of this.plantes) { if (p.x < x0) continue; if (p.x > x1) break; if (p.c !== c || p.y < y0 || p.y > y1) continue; const k = p.t || 1; G.col[0] = G.col[1] = G.col[2] = c ? k : k * .78; G.gris = gr; G.brume = c ? 0 : .16; G._k(); if (!p.seg) { const s = G.S[p.n]; G.spr(p.n, p.x, p.y, p.h / s.h, p.h / s.h, p.rot); continue; } G.plante(p.n, p.x, p.y, p.h, p.rot + (p.souple ? pe * .3 : 0), p.b + sin(t * (p.souple ? .9 : .6) + p.ph + p.x * .004) * p.amp + (p.souple ? pe * .7 * cos(p.rot) : 0), p.seg, p.f, p.souple ? .105 : .018, t * 1.15 + p.ph + p.x * .0012); }
   },
-  dessineAvant(t) { const A = this.z.avant, par = 1.32; G.debut(par); const v = G.vue(); for (const s of this.avant) { const x = s.x * par; if (x < G.bx - v[0] - 400 || x > G.bx + v[0] + 400) { s.k = 0; continue; } const wx = G.cam.x + x - G.bx, d = this.dist(wx, G.cam.y + v[1] - 20); s.k = vers(s.k || 0, clamp(d / 90 + .4), 2.6, 1 / 60); if (s.k < .02) continue; const y = G.by + v[1] + 60 + (1 - s.k) * s.h; G.teinte(A.teinte[0], A.teinte[1], A.teinte[2], .94); G.etat({ brume: 0 }); G.plante(s.n, x, y, s.h * 1.25, (this.z.penche || 0) * .4, (this.z.penche || 0) + sin(t * .7 + s.ph) * .16, 8, s.f); } G.fin(); },
+  dessineAvant(t) { const A = this.z.avant, par = 1.32; G.debut(par); const v = G.vue(); for (const s of this.avant) { const x = s.x * par; if (x < G.bx - v[0] - 400 || x > G.bx + v[0] + 400) { s.k = 0; continue; } const wx = G.cam.x + x - G.bx, d = this.dist(wx, G.cam.y + v[1] - 20); s.k = vers(s.k || 0, clamp(d / 90 + .4), 2.6, 1 / 60); if (s.k < .02) continue; const y = G.by + v[1] + 60 + (1 - s.k) * s.h, souple = FLORE_SOUPLE.test(s.n), phase = t * .7 + s.ph + s.x * .001; G.teinte(A.teinte[0], A.teinte[1], A.teinte[2], .94); G.etat({ brume: 0 }); G.plante(s.n, x, y, s.h * 1.25, (this.z.penche || 0) * .4, (this.z.penche || 0) + sin(phase) * (souple ? .12 : .035), 8, s.f, souple ? .06 : .012, phase + t); } G.fin(); },
 };

@@ -27,6 +27,4 @@ pap = np.asarray(Image.fromarray(pap).resize((N, N), Image.LANCZOS));
 roc = plat(lum('textures/rock/rock_texture_gray_01.jpg'), 60)
 ca = lum('backgrounds/watercolor/watercolor_ocean_background_vertical.jpg'); ca = tuile(plat(ca, 60), 580); ca = np.asarray(Image.fromarray(ca).resize((N, N), Image.LANCZOS)); ca = np.clip((ca - .2) / 3.2, 0, 1)
 Image.fromarray((np.dstack([n01(pap, 3), n01(roc, 2.6), ca]) * 255).astype(np.uint8)).save(os.path.join(OUT, 'tex_matiere.webp'), quality=92, method=6)
-# papier pour l'interface
-Image.fromarray((np.clip(.955 + pap[..., None] * .016 + np.array([.012, 0, -.035]), 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, 'papier.webp'), quality=88)
 print('textures ok')

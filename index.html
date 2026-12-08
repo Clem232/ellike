@@ -11,7 +11,7 @@
 <body>
 <canvas id="toile"></canvas>
 <div id="ui">
-  <div id="hud" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="f" cx="24" cy="24" r="21.6"/><circle class="f" cx="24" cy="24" r="13.4"/><circle id="jauge" cx="24" cy="24" r="17.5" pathLength="100" transform="rotate(-90 24 24)"/><circle class="c" cx="24" cy="24" r="6"/><text id="lettre" x="24" y="30">F</text></svg><div id="gouttes"></div></div>
+  <div id="hud" aria-hidden="true"><div id="gouttes"></div></div>
   <div id="titre"></div><div id="annonce"></div><div id="recit"></div>
   <div id="invite" class="etiq"></div><div id="aide" class="etiq" role="status"></div><div id="note" class="etiq" role="status"></div><div id="memo" class="etiq" role="status"></div>
   <div id="boss"></div>
@@ -20,6 +20,7 @@
 </div>
 <div id="erreur" hidden>Ellike a besoin de WebGL 2. Essayez avec une version récente de Chrome, Edge ou Firefox.</div>
 <script src="js/art.js"></script>
+<script src="js/art_vie.js"></script>
 <script src="js/base.js"></script>
 <script src="js/textes.js"></script>
 <script src="js/nuances.js"></script>
