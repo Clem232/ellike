@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ellike</title>
+<link rel="icon" href="icone.ico">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="toile"></canvas>
+<div id="ui">
+  <div id="hud" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="f" cx="24" cy="24" r="21.6"/><circle class="f" cx="24" cy="24" r="13.4"/><circle id="jauge" cx="24" cy="24" r="17.5" pathLength="100" transform="rotate(-90 24 24)"/><circle class="c" cx="24" cy="24" r="6"/><text id="lettre" x="24" y="30">F</text></svg><div id="gouttes"></div></div>
+  <div id="titre"></div><div id="annonce"></div><div id="recit"></div>
+  <div id="invite" class="etiq"></div><div id="aide" class="etiq" role="status"></div><div id="note" class="etiq" role="status"></div><div id="memo" class="etiq" role="status"></div>
+  <div id="boss"></div>
+  <div id="dial" role="dialog" data-q=""><div id="dnom"></div><div id="dtxt"></div></div>
+  <div id="page"></div>
+</div>
+<div id="erreur" hidden>Ellike a besoin de WebGL 2. Essayez avec une version récente de Chrome, Edge ou Firefox.</div>
+<script src="js/art.js"></script>
+<script src="js/base.js"></script>
+<script src="js/textes.js"></script>
+<script src="js/nuances.js"></script>
+<script src="js/rendu.js"></script>
+<script src="js/zones.js"></script>
+<script src="js/monde.js"></script>
+<script src="js/effets.js"></script>
+<script src="js/veilleuse.js"></script>
+<script src="js/ellike.js"></script>
+<script src="js/betes.js"></script>
+<script src="js/loupiote.js"></script>
+<script src="js/objets.js"></script>
+<script src="js/histoire.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/jeu.js"></script>
+<script>if (location.search.includes('essai')) window.ESSAI = true; Jeu.demarre();</script>
+</body>
+</html>
