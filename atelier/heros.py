@@ -98,6 +98,14 @@ for nom, E in ETATS.items():
     la = pose(pm, la); S(la, 'he_lame_' + nom)
 # yeux : fentes blanches, teintees en jeu
 F = Feuille(64, 34); S(blanc(F.forme([(4, 8), (24, 12), (46, 18), (60, 26), (40, 28), (18, 24)])), 'he_oeil'); F = Feuille(64, 20); S(blanc(F.trait([(6, 8), (32, 13), (58, 12)], [1, 4.5, 1])), 'he_oeil_clos')
+# regards au choix dans le menu (meme cadre, meme ancrage) ; joie : utilise par l'histoire
+F = Feuille(64, 34); C = lambda m: np.clip(m, 0, 1); S(blanc(F.trait([(6, 26), (18, 12), (32, 7), (46, 12), (58, 26)], [1, 7, 9, 7, 1])), 'he_oeil_joie')
+S(blanc(C(F.ellipse(33, 12, 25, 20, .12) - 1.2 * F.ellipse(35, 3, 25, 18, .2))), 'he_oeil_croissant')
+S(blanc(F.forme([(2, 14), (16, 5), (34, 4), (52, 13), (62, 25), (44, 30), (24, 29), (10, 23)]) * (1 - F.forme([(34, 1), (39, 17), (34, 33), (29, 17)]))), 'he_oeil_fente')
+S(blanc(F.forme([(1, 17), (24, 12), (32, 0), (40, 12), (63, 17), (40, 22), (32, 34), (24, 22)], False)), 'he_oeil_eclat')
+F = Feuille(64, 44); S(blanc(F.ellipse(32, 22, 19, 20)), 'he_oeil_lune'); S(blanc(C(F.ellipse(32, 22, 20, 20) - F.ellipse(32, 22, 13, 13)) + F.ellipse(32, 22, 5.5, 5.5)), 'he_oeil_anneau')
+S(blanc(C(F.ellipse(13, 14, 8, 8.5) + F.ellipse(33, 11, 10, 10.5) + F.ellipse(53, 18, 7, 7.5) + F.ellipse(23, 33, 6, 6) + F.ellipse(42, 34, 7, 7))), 'he_oeil_essaim')
+F = Feuille(118, 34); S(blanc(F.forme([(2, 6), (30, 8), (66, 12), (98, 15), (116, 20), (100, 27), (66, 27), (30, 23), (10, 16)]) * (1 - F.trait([(80, 2), (76, 34)], 4))), 'he_oeil_visiere')
 
 # ---------------------------------------------------------------- effets (blancs)
 H, W = 520, 150; F = Feuille(W, H); x, y = grille(F); u = x / W; t = y / H  # trainee de lame : bas = tranchant en mouvement, gauche/droite = interieur/exterieur

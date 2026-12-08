@@ -82,6 +82,7 @@ const FS_POST = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;
 uniform sampler2D uScene,uLum,uLueur,uBruit,uMat; uniform vec2 uRes,uCam,uVue; uniform float uT,uSec,uMal,uFlou,uGrain;
 uniform vec4 uMarge,uEncoche; uniform vec3 uPapier,uFlash; uniform vec4 uOnde[4]; uniform float uFlashA,uTaches;
+uniform vec4 uLav[8],uLavO[8],uLavC[8]; uniform float uLavN,uLavS; // lavis de l'interface : boite, origine de la coulure + portee + force, couleur + sechage
 vec3 pig(vec3 c,float d){ return pow(clamp(c,.002,.998),vec3(max(d,.05))); }
 void main(){
   vec2 p=vec2(vUv.x,1.-vUv.y)*uRes; // unites virtuelles (hauteur 900)
@@ -97,6 +98,12 @@ void main(){
   float peint=smoothstep(-.4,1.4,sd);
   vec3 pap=uPapier*(1.+(texture(uMat,p/330.).r-.5)*.2);
   // eclaboussures et aureoles sur la marge
+  if(uLavN>.5){ float gm=texture(uMat,p/210.).r-.5,n=(b1-.5)*24.+(b2-.5)*17.+(b3-.5)*6.,ec=texture(uBruit,p/118.+.31).r*.62+texture(uBruit,p.yx/640.+.1).r*.48;
+    for(int i=0;i<8;i++){ if(float(i)>=uLavN) break; vec4 B=uLav[i],O=uLavO[i],C=uLavC[i]; vec2 q=abs(p-B.xy)-B.zw; if(max(q.x,q.y)>64.) continue;
+      float m=n*(1.-.45*smoothstep(150.,420.,B.z)); float d=length(max(q+9.,0.))+min(max(q.x+9.,q.y+9.),0.)-9.+m; float c=length((p-O.xy)*vec2(.86,1.2))-O.z+n*1.9; float h=clamp(.5+.5*(c-d)/22.,0.,1.); d=mix(d,c,h)+22.*h*(1.-h); // la coulure avance depuis l'origine
+      float bord=exp(min(d,0.)/3.2),dans=smoothstep(1.,-1.,d),den=.30+.34*b1+.16*(p.y-B.y)/B.w+gm*.55; den=max(den,.05)*(1.-.6*C.w)+bord*(.42+.2*C.w)+.12*exp(-pow((d+13.)/5.,2.))*b2;
+      float pt=smoothstep(.705,.72,ec)*smoothstep(30.,9.,d)*smoothstep(-1.,2.,d)*smoothstep(8.,-26.,c); float k=O.w*(dans*den+pt*.5);
+      pap=mix(pap*pow(clamp(C.rgb,.02,.99),vec3(k*1.15)),mix(pap,C.rgb*vec3(.74,.68,.72),clamp(k*1.25,0.,.86)),uLavS); } }
   float g=texture(uBruit,p/520.+.17).g; pap*=1.-.07*texture(uBruit,p/900.).b*smoothstep(-120.,0.,sd);
   vec2 pr=vec2(p.x*.83+p.y*.56,p.y*.83-p.x*.56); float gou=smoothstep(.70,.715,texture(uBruit,pr/210.+.6).r*.6+texture(uBruit,pr.yx/1130.+.23).r*.5)*smoothstep(-60.,-6.,sd)*(1.-peint)*uTaches;
   if(peint<.002&&gou<.01){ o=vec4(pap,1.); return; }

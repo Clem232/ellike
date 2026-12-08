@@ -12,7 +12,6 @@ const ZONES = {
     flore: { densite: 1, sol: [['corail_01', 90, 160, 3], ['corail_03', 80, 150, 3], ['corail_06', 70, 130, 2], ['corail_07', 70, 120, 2], ['corail_12', 80, 150, 2], ['corail_14', 90, 170, 3], ['corail_18', 70, 130, 2], ['corail_20', 70, 130, 2], ['corail_sarcelle_a', 120, 220, 2], ['corail_sarcelle_b', 130, 240, 2], ['anemone_bleue', 90, 150, 2], ['recif_00', 70, 110, 1], ['recif_01', 110, 190, 2], ['recif_02', 80, 130, 1], ['recif_03', 80, 140, 2], ['recif_04', 110, 190, 1.4], ['recif_05', 80, 130, 1.2], ['recif_06', 70, 110, 1.2], ['recif_07', 80, 130, 2], ['recif_08', 60, 110, 2], ['algue_verte_c', 110, 210, 2.4], ['corail_09', 70, 120, 2.4], ['corail_11', 90, 160, 2], ['algue_bleue', 130, 260, 2], ['corail_15', 60, 90, 1]], mur: [['recif_10', 60, 100, 2], ['recif_11', 70, 120, 2], ['corail_13', 70, 120, 2], ['corail_01', 60, 100, 1]], plafond: [['recif_11', 60, 110, 2], ['corail_13', 60, 120, 1], ['algue_verte_c', 80, 150, 1]], petit: ['etoile_02', 'etoile_05', 'etoile_06', 'etoile_bleue', 'etoile_jaune', 'animal_03', 'animal_06', 'bete_06', 'bete_23', 'animal_14'] },
     fonds: [{ p: .34, nb: 12, h: [240, 460], base: .78, brume: .78, n: ['corail_bleu', 'corail_sarcelle_b', 'algue_bleue', 'goemon_0'] }, { p: .6, nb: 22, h: [260, 520], base: .8, brume: .55, n: ['corail_bleu', 'corail_sarcelle_a', 'algue_bleue', 'goemon_1', 'recif_07', 'algue_verte_c'] }],
     avant: { nb: 15, h: [190, 330], teinte: [.07, .2, .3], n: ['algue_bleue', 'corail_bleu', 'anemone_bleue'] },
-    bancs: [{ x: 2400, y: 900, n: 26, s: 'poisson_encre_1', t: 46 }, { x: 3300, y: 1300, n: 14, s: 'poisson_rouge', t: 54 }, { x: 1700, y: 700, n: 12, s: 'poisson_raye', t: 56, m: 1 }, { x: 900, y: 700, n: 18, s: 'bete_10', t: 34 }, { x: 4400, y: 900, n: 20, s: 'poisson_rose', t: 46, m: 1 }],
     entrees: { depart: [560, 1650], foret: [5110, 2330], fanal: [4930, 1380] }, sorties: [{ x: 4950, y: 2500, w: 340, h: 200, vers: 'foret', par: 'anse' }],
   },
   foret: {
@@ -26,7 +25,6 @@ const ZONES = {
     flore: { densite: .95, sol: [['algue_verte_a', 190, 420, 3], ['algue_verte_b', 170, 360, 4], ['algue_verte_c', 130, 280, 3], ['corail_00', 130, 260, 3], ['corail_17', 110, 200, 3], ['corail_11', 110, 200, 2], ['corail_09', 80, 150, 2], ['recif_02', 80, 120, 1], ['bete_15', 80, 120, 1], ['varech_2', 200, 420, 1.6], ['recif_06', 70, 100, 1], ['corail_10', 60, 100, 1]], mur: [['corail_09', 60, 110, 2], ['algue_verte_b', 90, 170, 2], ['recif_11', 60, 100, 1]], plafond: [['algue_verte_a', 130, 300, 2], ['corail_17', 90, 180, 2], ['algue_verte_c', 100, 220, 2]], petit: ['etoile_04', 'etoile_07', 'animal_12', 'etoile_jaune', 'bete_06'] },
     fonds: [{ p: .3, nb: 24, h: [1300, 2000], base: 1.15, brume: .8, n: ['algue_verte_a', 'varech_0', 'varech_1'] }, { p: .5, nb: 26, h: [1300, 2200], base: 1.1, brume: .6, n: ['algue_verte_a', 'varech_1', 'algue_verte_b'] }, { p: .74, nb: 24, h: [1100, 2000], base: 1.05, brume: .36, n: ['algue_verte_a', 'algue_verte_b', 'varech_0'] }],
     avant: { nb: 24, h: [260, 520], teinte: [.04, .14, .13], n: ['algue_verte_a', 'algue_verte_b', 'algue_verte_c'] }, penche: .24,
-    bancs: [{ x: 1800, y: 1200, n: 22, s: 'bete_02', t: 40, m: 1 }, { x: 3300, y: 800, n: 26, s: 'poisson_encre_1', t: 44 }, { x: 5000, y: 1900, n: 18, s: 'animal_11', t: 40 }, { x: 4400, y: 600, n: 16, s: 'bete_02', t: 44, m: 1 }],
     entrees: { anse: [420, 240], epave: [6600, 1590], fanal: [1560, 1560], fanal2: [5260, 2180] }, sorties: [{ x: 240, y: -300, w: 360, h: 400, vers: 'anse', par: 'foret' }, { x: 6800, y: 1400, w: 200, h: 400, vers: 'epave', par: 'foret' }],
   },
   epave: {
@@ -41,7 +39,6 @@ const ZONES = {
     flore: { densite: .42, sol: [['corail_04', 70, 140, 3], ['corail_16', 70, 130, 3], ['corail_07', 70, 120, 2], ['recif_01', 90, 170, 3], ['goemon_1', 90, 170, 2], ['corail_02', 80, 130, 2], ['recif_08', 50, 90, 2], ['corail_08', 70, 120, 1.5]], mur: [['recif_10', 50, 90, 2], ['recif_11', 60, 100, 2]], plafond: [['goemon_2', 80, 160, 2], ['algue_bleue', 80, 170, 2], ['varech_2', 110, 240, 2]], petit: ['animal_08', 'bete_23', 'animal_03', 'etoile_05'] },
     fonds: [{ p: .34, nb: 9, h: [280, 520], base: .8, brume: .75, n: ['corail_bleu', 'goemon_0', 'corail_04'] }, { p: .6, nb: 12, h: [240, 480], base: .85, brume: .5, n: ['corail_bleu', 'goemon_0', 'corail_16'] }],
     avant: { nb: 8, h: [190, 320], teinte: [.05, .04, .1], n: ['corail_bleu', 'goemon_0'] },
-    bancs: [{ x: 600, y: 1300, n: 18, s: 'poisson_encre_0', t: 44 }, { x: 2900, y: 430, n: 16, s: 'poisson_encre_1', t: 38 }],
     entrees: { foret: [200, 1440], tombant: [5150, 2560], fanal: [930, 1600], fanal2: [4080, 1700] }, sorties: [{ x: -100, y: 1200, w: 160, h: 500, vers: 'foret', par: 'epave' }, { x: 4960, y: 2780, w: 420, h: 200, vers: 'tombant', par: 'epave' }],
   },
   tombant: {
@@ -51,7 +48,6 @@ const ZONES = {
     pal: { haut: '#4b74bd', mil: '#2b4b96', bas: '#1b2a68', loin: '#5a78c2', crete: '#25387e', rayon: '#9fc4ff', bord: '#8093cf', roc: '#3a4684', fondR: '#0c1030', mousse: '#69b0bd', brume: '#2a4388', amb: '#8f9bc8', papier: '#39415c', prof: 190, caust: 0, raies: .4, relief: [.95, .02, 1.05, -.12] },
     flore: { densite: .5, sol: [['recif_01', 90, 180, 3, 1], ['corail_08', 80, 140, 2, 1], ['goemon_0', 130, 240, 2], ['corail_16', 80, 130, 2], ['corail_bleu', 130, 240, 2], ['animal_01', 60, 90, .4, 1]], mur: [['recif_10', 50, 90, 2], ['recif_11', 60, 110, 2], ['corail_08', 60, 110, 2, 1]], plafond: [['goemon_2', 80, 160, 2], ['varech_1', 140, 320, 2], ['meduse_bleue', 70, 110, .4, 1]], petit: ['animal_08', 'etoile_01', 'etoile_bleue'] },
     fonds: [{ p: .4, nb: 12, h: [300, 620], base: .9, brume: .72, n: ['corail_bleu', 'goemon_0'] }], avant: { nb: 8, h: [190, 330], teinte: [.015, .02, .06], n: ['corail_bleu', 'goemon_0'] },
-    bancs: [{ x: 1500, y: 1500, n: 22, s: 'poisson_encre_1', t: 38 }, { x: 1300, y: 2700, n: 26, s: 'poisson_encre_0', t: 40 }],
     entrees: { epave: [1440, 120], fanal: [1200, 4830] }, sorties: [{ x: 1200, y: -300, w: 500, h: 260, vers: 'epave', par: 'tombant' }],
   },
 };

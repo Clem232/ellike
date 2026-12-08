@@ -1,8 +1,8 @@
 'use strict';
-/* Monde : champ de distance du terrain, collisions, flore, parallaxe, bancs de poissons. */
+/* Monde : champ de distance du terrain, collisions, flore, parallaxe. Les animaux du décor sont dans faune.js. */
 const CEL = 12;
 const Monde = {
-  z: null, id: '', plantes: [], fonds: [], avant: [], bancs: [], courants: [], cache: {},
+  z: null, id: '', plantes: [], fonds: [], avant: [], courants: [], cache: {},
   seg(px, py, T) { let d = 1e9; for (let i = 0; i < T.length - 1; i++) { const [ax, ay, ar] = T[i], [bx, by, br] = T[i + 1], vx = bx - ax, vy = by - ay, t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)); d = min(d, hypot(px - ax - vx * t, py - ay - vy * t) - lerp(ar, br, t)); } return d; },
   forme(f, x, y) { if (f[0] === 'T') return this.seg(x, y, f[1]); if (f[0] === 'E') { const a = (x - f[1]) / f[3], b = (y - f[2]) / f[4]; return (hypot(a, b) - 1) * min(f[3], f[4]); } const [, x0, y0, x1, y1] = f, dx = max(x0 - x, x - x1), dy = max(y0 - y, y - y1); return min(max(dx, dy), 0) + hypot(max(dx, 0), max(dy, 0)); },
   courbe(P, x) { for (let i = 1; i < P.length; i++) if (x <= P[i][0]) { const a = P[i - 1], b = P[i], t = clamp((x - a[0]) / (b[0] - a[0])); return lerp(a[1], b[1], t * t * (3 - 2 * t)); } return P[P.length - 1][1]; },
@@ -62,7 +62,7 @@ const Monde = {
     pl.sort((a, b) => a.x - b.x);
     this.fonds = z.fonds.map(f => { const L = []; for (let i = 0; i < f.nb; i++) L.push({ n: f.n[R() * f.n.length | 0], x: (i + R() * .9) / f.nb * (z.w * f.p + 1900) - 900 + (z.w * f.p * 0), y: z.h * f.p * f.base + (R() - .2) * 260 + 250, h: lerp(f.h[0], f.h[1], R()), ph: R() * 6, f: R() < .5 ? -1 : 1 }); return { ...f, L }; });
     this.avant = []; const A = z.avant; for (let i = 0; i < A.nb; i++) { const x = (i + R()) / A.nb * z.w; let y = R() * z.h; for (let k = 0; k < 60 && !(this.dist(x, y) < 0 && this.dist(x, y + 30) > 0); k++) y = R() * z.h; this.avant.push({ n: A.n[R() * A.n.length | 0], x, y: y + 260, h: lerp(A.h[0], A.h[1], R()), ph: R() * 6, f: R() < .5 ? -1 : 1 }); }
-    this.bancs = z.bancs.map(b => ({ ...b, x0: b.x, y0: b.y, ph: R() * 6, p: Array.from({ length: b.n }, () => ({ x: b.x + (R() - .5) * 340, y: b.y + (R() - .5) * 180, vx: 0, vy: 0, ox: (R() - .5) * 340, oy: (R() - .5) * 190, ph: R() * 6, k: .75 + R() * .5 })) }));
+    Faune.seme(this.id);
   },
   /* ------------------------------------------------------------------ vie */
   courant(x, y) { let fx = 0, fy = 0; for (const c of this.courants) { if (c.f <= .01) continue; const dx = x - c.x, dy = y - c.y, l = dx * c.ux + dy * c.uy, t = abs(-dx * c.uy + dy * c.ux); if (l < -20 || l > c.l || t > c.r) continue; const k = c.f * doux(c.r, c.r * .55, t) * doux(c.l, c.l * .82, l); fx += c.ux * k; fy += c.uy * k; } return [fx, fy]; },
@@ -72,13 +72,11 @@ const Monde = {
       let f = 0; const px = p.x + sin(p.rot) * p.h * .5, py = p.y - cos(p.rot) * p.h * .5, dx = E.x - px, dy = E.y - py, r = p.h * .42 + 46; if (abs(dx) < r && abs(dy) < r) { const k = 1 - hypot(dx, dy) / r; if (k > 0) f += k * (E.vx * .018 + (dx > 0 ? -1 : 1) * 2.4) * (p.souple ? 1 : .14) * (cos(p.rot)); }
       if (this.courants.length) { const c = this.courant(px, py); f += c[0] * .009 * cos(p.rot); }
       p.bv += (f * 6 - p.b * 24 - p.bv * 4.4) * dt; p.b = clamp(p.b + p.bv * dt, -1.3, 1.3); }
-    for (const b of this.bancs) { b.ph += dt * .16; const cx = b.x0 + sin(b.ph) * 560, cy = b.y0 + sin(b.ph * 1.7) * 130; if (cx < x0 - 700 || cx > x1 + 700) continue;
-      for (const p of b.p) { const tx = cx + p.ox + sin(t * .5 + p.ph) * 26, ty = cy + p.oy * (1 + .2 * sin(t * .3)); let ax = (tx - p.x) * 1.1, ay = (ty - p.y) * 1.1; const dx = p.x - E.x, dy = p.y - E.y, d = hypot(dx, dy); if (d < 170) { const k = (1 - d / 170) * 1900; ax += dx / (d + 1) * k; ay += dy / (d + 1) * k; } const s = this.dist(p.x, p.y) + 34; if (s > 0) { const n = this.norm(p.x, p.y); ax += n[0] * s * 22; ay += n[1] * s * 22; } p.vx += ax * dt; p.vy += ay * dt; const q = exp(-1.5 * dt); p.vx *= q; p.vy *= q; p.x += p.vx * dt; p.y += p.vy * dt; } }
+    Faune.maj(dt, t);
   },
   dessineFonds(t) {
     const z = this.z, P = z.P, br = Jeu.teinteBrume(); for (const f of this.fonds) { G.debut(f.p, br); G.etat({ brume: f.brume }); const v = G.vue(), pe = z.penche || 0; for (const s of f.L) { if (s.x < G.bx - v[0] - 600 || s.x > G.bx + v[0] + 600) continue; G.plante(s.n, s.x, s.y, s.h, pe * .4, pe + sin(t * .5 + s.ph) * .13, 8, s.f); } if (f.sup) f.sup(t); G.fin(); }
   },
-  dessineBancs(t, par) { for (const b of this.bancs) for (const p of b.p) { const sp = hypot(p.vx, p.vy), s = G.S[b.s]; const dir = p.vx >= 0 ? 1 : -1, k = b.t * p.k / s.w, m = b.m ? -1 : 1; G.spr(b.s, p.x, p.y, k * dir * m * (.9 + .12 * sin(t * (6 + sp * .03) + p.ph)), k, clamp(p.vy / (abs(p.vx) + 40), -.7, .7) * dir); } },
   dessinePlantes(c, t) {
     const v = G.vue(), x0 = G.cam.x - v[0] - 320, x1 = G.cam.x + v[0] + 320, y0 = G.cam.y - v[1] - 60, y1 = G.cam.y + v[1] + 430, pe = (this.z.penche || 0), gr = Jeu.encreMonde * .55;
     for (const p of this.plantes) { if (p.x < x0) continue; if (p.x > x1) break; if (p.c !== c || p.y < y0 || p.y > y1) continue; const k = p.t || 1; G.col[0] = G.col[1] = G.col[2] = c ? k : k * .78; G.gris = gr; G.brume = c ? 0 : .16; G._k(); if (!p.seg) { const s = G.S[p.n]; G.spr(p.n, p.x, p.y, p.h / s.h, p.h / s.h, p.rot); continue; } G.plante(p.n, p.x, p.y, p.h, p.rot + (p.souple ? pe * .3 : 0), p.b + sin(t * (p.souple ? .9 : .6) + p.ph + p.x * .004) * p.amp + (p.souple ? pe * .7 * cos(p.rot) : 0), p.seg, p.f); }

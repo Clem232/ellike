@@ -16,6 +16,8 @@ Sur le PC : `Desktop\Jeux\Ellike.lnk`, ou double-clic sur `index.html`.
 | Parler, examiner, se reposer | E | | Y |
 | Carnet / pause | Tab / Échap | | Select / Start |
 
+Menu ou pause, « Les yeux d'Ellike » : forme, couleur, lueur (`YEUX` en tête de `ellike.js`), gardées avec les réglages.
+
 ## Combat
 - S'élancer juste avant un choc ralentit le temps ; le coup suivant frappe double.
 - Frapper une créature pendant son attaque la contre. Un coup d'élan (frapper juste après l'élan) compte double.
@@ -27,9 +29,10 @@ Sur le PC : `Desktop\Jeux\Ellike.lnk`, ou double-clic sur `index.html`.
 - `js/base.js` outils et entrées · `textes.js` tous les textes (fr, en) · `rendu.js`, `nuances.js` moteur WebGL et shaders
 - `zones.js` forme et palette des 4 lieux · `monde.js` terrain (champ de distance, cases de 12) · `histoire.js` peuplement des lieux et scènes
 - `ellike.js` héroïne et ses coups · `veilleuse.js` habitantes · `betes.js` créatures · `loupiote.js` boss · `objets.js` décor et mécanismes · `effets.js` particules
-- `ui.js` + `css/style.css` interface · `jeu.js` boucle, sauvegarde, caméra
+- `faune.js` vie du décor : bancs, baleines, méduses, crabes. `RIGS` décrit comment chaque image nage, `FAUNE` qui vit où
+- `ui.js` + `css/style.css` interface (lavis au survol : `UI.maj`, peint dans le papier par `FS_POST` de `nuances.js` ; couleurs dans `PIGMENTS`) · `jeu.js` boucle, sauvegarde, caméra
 - `js/art.js` **généré** (~4 Mo, images en base64 pour marcher en `file://`) : ne pas éditer, voir `atelier/`
-- `atelier/` scripts Python qui découpent `assets/` et peignent l'atlas (`heros.py` : Ellike, couleurs en tête de fichier) · `assets/` images d'origine, intactes, gardées hors du dépôt
+- `atelier/` scripts Python qui découpent `assets/` et peignent l'atlas (`heros.py` : Ellike et ses yeux, couleurs en tête de fichier ; il faut numpy, scipy et pillow) · `assets/` images sources, classées dans `2d/backgrounds/watercolor/` et `2d/textures/`, gardées hors du dépôt ; `asset-catalog.json` en conserve l'inventaire et le statut des droits
 
 Sauvegarde : localStorage `ellike:v1` (partie), `ellike:reglages`. `index.html?essai` arrête le temps réel, pour les tests.
 

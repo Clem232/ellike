@@ -29,7 +29,7 @@ const Touche = {
   init() {
     addEventListener('keydown', e => {
       if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-      if (e.repeat) return; this.source = 'clavier'; if (this.carte.frappe.includes(e.code) || this.carte.lance.includes(e.code)) this.souris.active = 0; this.bas.add(e.code);
+      if (e.repeat) return; if (/^Key/.test(e.code) && /^[a-z]$/i.test(e.key)) this.noms[e.code] = e.key.toUpperCase(); this.source = 'clavier'; if (this.carte.frappe.includes(e.code) || this.carte.lance.includes(e.code)) this.souris.active = 0; this.bas.add(e.code);
       for (const a in this.carte) if (this.carte[a].includes(e.code)) this.tampon[a] = .2;
       UI.touche(e.code, e);
     });
@@ -40,14 +40,15 @@ const Touche = {
     addEventListener('mousedown', e => { if (e.target.closest('button,a')) return; this.source = 'clavier'; this.souris.active = 1; if (e.button === 0) { this.bas.add('m0'); this.tampon.frappe = .2; if (UI.clic()) this.tampon.frappe = 0; } if (e.button === 1) { e.preventDefault(); this.tampon.embrase = .2; } if (e.button === 2) this.tampon.lance = .2; });
     addEventListener('mouseup', e => { if (e.button === 0) this.bas.delete('m0'); });
     addEventListener('contextmenu', e => e.preventDefault());
-    if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(m => { for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'KeyE', 'KeyF', 'KeyX', 'KeyC', 'KeyI']) if (m.get(c)) this.noms[c] = m.get(c).toUpperCase(); }).catch(() => { });
+    if (/^fr(-FR|-BE)?$/i.test(navigator.language)) Object.assign(this.noms, { KeyW: 'Z', KeyA: 'Q' }); if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(m => { for (const c of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyJ', 'KeyK', 'KeyL', 'KeyE', 'KeyF', 'KeyX', 'KeyC', 'KeyI', 'KeyR', 'KeyP']) if (m.get(c)) this.noms[c] = m.get(c).toUpperCase(); }).catch(() => { });
   },
   tient(a) { for (const c of this.carte[a]) if (this.bas.has(c)) return true; return this.manette && this.manette[a]; },
   presse(a) { if (this.tampon[a] > 0) { this.tampon[a] = 0; return true; } return false; },
+  code: c => ({ Space: T('espace'), ShiftLeft: T('maj'), Enter: T('entree'), Escape: T('echap'), Tab: 'Tab' })[c] || Touche.noms[c] || c.replace('Key', ''),
   nom(a) {
     if (this.source === 'manette') return { frappe: 'X', elan: 'A', lance: 'B', embrase: 'LB', parle: 'Y', carnet: 'Select', pause: 'Start' }[a] || 'Stick';
     if (a === 'bouge') return ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(c => this.noms[c] || c[3]).join(' ');
-    const c = this.carte[a][0]; const n = c === 'Space' ? T('espace') : this.noms[c] || c.replace('Key', ''); return a === 'frappe' ? n + ' · ' + T('clic') : a === 'lance' ? n + ' · ' + T('clicD') : n;
+    const n = this.code(this.carte[a][0]); return a === 'frappe' ? n + ' · ' + T('clic') : a === 'lance' ? n + ' · ' + T('clicD') : n;
   },
   maj(dt) {
     for (const a in this.tampon) this.tampon[a] -= dt;

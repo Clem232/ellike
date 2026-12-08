@@ -57,6 +57,12 @@ const G = {
     const s = this.S[n]; if (!s) { if (window.ESSAI) console.error('sprite absent', n); return; } const w = s.w * sx, h = s.h * sy, l = -w * ax, t = -h * ay, r = l + w, b = t + h, c = cos(rot), d = sin(rot);
     this.quad(s.k, x + l * c - t * d, y + l * d + t * c, x + r * c - t * d, y + r * d + t * c, x + l * c - b * d, y + l * d + b * c, x + r * c - b * d, y + r * d + b * c, s.u0, s.v0, s.u1, s.v1);
   },
+  /* sprite souple : F(u, v, q, s) donne la place de chaque point (q.X, q.Y, en pixels du dessin) et sa clarté (q.l) */
+  maille(n, x, y, sx, sy, rot, nx, ny, F, q) {
+    const s = this.S[n]; if (!s) { if (window.ESSAI) console.error('sprite absent', n); return; } const c = cos(rot), d = sin(rot), V = this.tm || (this.tm = new Float32Array(1600)), K = this.tk || (this.tk = new Uint32Array(800)), m = nx + 1, C = this.col, al = (C[3] * 255 | 0) << 24; let k = 0;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++, k++) { F(i / nx, j / ny, q, s); const X = q.X * sx, Y = q.Y * sy, l = q.l * 255; V[k * 2] = x + X * c - Y * d; V[k * 2 + 1] = y + X * d + Y * c; K[k] = (al | (C[2] * l | 0) << 16 | (C[1] * l | 0) << 8 | (C[0] * l | 0)) >>> 0; }
+    const du = (s.u1 - s.u0) / nx, dv = (s.v1 - s.v0) / ny, U = this.u32; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * m + i, b = a + m; this.quad(s.k, V[a * 2], V[a * 2 + 1], V[a * 2 + 2], V[a * 2 + 3], V[b * 2], V[b * 2 + 1], V[b * 2 + 2], V[b * 2 + 3], s.u0 + du * i, s.v0 + dv * j, s.u0 + du * (i + 1), s.v0 + dv * (j + 1)); const o = (this.nq - 1) * 28; U[o + 4] = K[a]; U[o + 11] = K[a + 1]; U[o + 18] = K[b]; U[o + 25] = K[b + 1]; }
+  },
   halo(x, y, r, c, a = 1, n = 'fx_halo') { this.teinte(c[0], c[1], c[2], a); this.etat({ add: 1 }); this.spr(n, x, y, r * 2 / this.S[n].w); },
   /* bande texturée le long d'une ligne ; P = [x,y,x,y...], l0/l1 ou fonction largeur ; v de 0 à 1 */
   bande(n, P, larg, inv = false) {
@@ -74,6 +80,6 @@ const G = {
   majOndes(dt) { for (const o of this.ondes) { o.t += dt; o.r += o.vit * dt * (1 - o.t / o.vie * .6); } this.ondes = this.ondes.filter(o => o.t < o.vie); },
   final(t) {
     const u = new Float32Array(16); this.ondes.forEach((o, i) => u.set([o.x, o.y, o.r, o.f * (1 - o.t / o.vie)], i * 4)); this.vers(null); this.melange(false); const m = this.marge;
-    this.plein(this.pPost, { uScene: this.fS.t, uLum: this.fL.t, uLueur: this.fG.t, uBruit: this.tBruit, uMat: this.tMat, uRes: [this.W, 900], uCam: [this.cam.x, this.cam.y], uVue: this.vue(), uT: t, uSec: this.sec, uMal: this.mal, uFlou: this.flou, uGrain: .62, uMarge: m, uEncoche: [0, 0, this.encoche[0], this.encoche[1]], uPapier: this.papier, uFlash: this.flash, uFlashA: this.flashA, uTaches: 1, uOnde: u });
+    this.plein(this.pPost, { uScene: this.fS.t, uLum: this.fL.t, uLueur: this.fG.t, uBruit: this.tBruit, uMat: this.tMat, uRes: [this.W, 900], uCam: [this.cam.x, this.cam.y], uVue: this.vue(), uT: t, uSec: this.sec, uMal: this.mal, uFlou: this.flou, uGrain: .62, uMarge: m, uEncoche: [0, 0, this.encoche[0], this.encoche[1]], uPapier: this.papier, uFlash: this.flash, uFlashA: this.flashA, uTaches: 1, uOnde: u, uLav: UI.lavB, uLavO: UI.lavO, uLavC: UI.lavC, uLavN: UI.lavN, uLavS: UI.sombre ? 1 : 0 });
   },
 };
